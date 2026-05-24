@@ -1,0 +1,1780 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Outlaws' Last Stand</title>
+    <style>
+        /* Western Cinematic Typography & Reset */
+        @import url('https://fonts.googleapis.com/css2?family=Ryumal&family=Special+Elite&family=Rye&display=swap');
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #0d0602;
+            font-family: 'Special Elite', monospace;
+            color: #e6c29a;
+        }
+
+        #game-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(to bottom, #1a0b05, #4d1c0b, #9c3a14, #df6a26);
+        }
+
+        /* UI Overlays */
+        .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: rgba(15, 6, 3, 0.85);
+            z-index: 10;
+            transition: opacity 0.5s ease;
+        }
+
+        .hidden {
+            opacity: 0;
+            pointer-events: none;
+            display: none !important;
+        }
+
+        /* Main Menu Style */
+        #main-menu {
+            background: radial-gradient(circle, rgba(140,40,15,0.4) 0%, rgba(15,6,3,0.95) 70%);
+        }
+
+        .title-wrapper {
+            text-align: center;
+            margin-bottom: 50px;
+            position: relative;
+            animation: floating 4s ease-in-out infinite;
+        }
+
+        h1.game-title {
+            font-family: 'Rye', serif;
+            font-size: 5.5rem;
+            color: #da3e16;
+            text-shadow: 0px 0px 20px rgba(240, 90, 30, 0.7), 3px 3px 0px #4a1205;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+            position: relative;
+        }
+
+        .subtitle {
+            font-family: 'Special Elite', cursive;
+            font-size: 1.5rem;
+            color: #e6c29a;
+            letter-spacing: 6px;
+            text-transform: uppercase;
+            opacity: 0.8;
+        }
+
+        .btn {
+            font-family: 'Rye', serif;
+            background: linear-gradient(to bottom, #8a250f, #541103);
+            border: 2px solid #da3e16;
+            color: #f7e3cb;
+            padding: 15px 45px;
+            font-size: 1.8rem;
+            cursor: pointer;
+            border-radius: 4px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.5), inset 0 0 10px rgba(255,100,50,0.3);
+            transition: all 0.2s ease;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .btn:hover {
+            transform: scale(1.05);
+            background: linear-gradient(to bottom, #b33519, #731b08);
+            box-shadow: 0 0 25px rgba(218,62,22,0.6);
+            color: #ffffff;
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        /* Controls Prompt styling */
+        .controls-guide {
+            margin-top: 40px;
+            background: rgba(40, 15, 7, 0.6);
+            padding: 20px 40px;
+            border-radius: 8px;
+            border: 1px solid #732a15;
+            max-width: 500px;
+            text-align: center;
+        }
+
+        .controls-guide h3 {
+            font-family: 'Rye', serif;
+            color: #df6a26;
+            margin-bottom: 12px;
+            font-size: 1.2rem;
+        }
+
+        .controls-list {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            font-size: 0.95rem;
+            color: #d1b494;
+            text-align: left;
+        }
+
+        /* HUD Styling */
+        #hud {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            padding: 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            z-index: 5;
+            font-family: 'Special Elite', monospace;
+        }
+
+        .hud-panel {
+            background: linear-gradient(135deg, rgba(26, 11, 5, 0.85) 0%, rgba(10, 4, 2, 0.7) 100%);
+            border: 2px solid #6b2411;
+            padding: 15px 25px;
+            border-radius: 4px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.6);
+            pointer-events: auto;
+        }
+
+        .hud-left {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .bar-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .bar-label {
+            width: 70px;
+            font-size: 1.1rem;
+            color: #df6a26;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        .bar-max {
+            width: 200px;
+            height: 16px;
+            background-color: #261109;
+            border: 1px solid #4d1c0b;
+            border-radius: 2px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .bar-fill {
+            height: 100%;
+            background: linear-gradient(to right, #9c1704, #da3e16);
+            width: 100%;
+            transition: width 0.1s ease;
+        }
+
+        .ammo-counter {
+            font-size: 1.4rem;
+            color: #e6c29a;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .ammo-bullet {
+            display: inline-block;
+            width: 8px;
+            height: 18px;
+            background-color: #df9d26;
+            border-radius: 2px 2px 0 0;
+            border-bottom: 3px solid #7a5109;
+        }
+
+        .ammo-bullet.spent {
+            background-color: #423521;
+            border-bottom-color: #1f190e;
+            opacity: 0.4;
+        }
+
+        .hud-right {
+            text-align: right;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .stat-item {
+            font-size: 1.3rem;
+            color: #f7e3cb;
+        }
+
+        .stat-val {
+            font-family: 'Rye', serif;
+            color: #df6a26;
+            font-size: 1.5rem;
+        }
+
+        .combo-box {
+            font-family: 'Rye', serif;
+            font-size: 1.8rem;
+            color: #ffd438;
+            text-shadow: 0 0 10px rgba(255,200,0,0.5);
+            margin-top: 10px;
+            transform: scale(1);
+            transition: transform 0.1s ease;
+        }
+
+        .combo-box.pop {
+            transform: scale(1.3);
+        }
+
+        /* Wave Announcement Alert */
+        #wave-alert {
+            position: absolute;
+            top: 30%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-family: 'Rye', serif;
+            font-size: 3.5rem;
+            color: #da3e16;
+            text-shadow: 0 0 15px rgba(0,0,0,0.8), 2px 2px 0 #3b0e04;
+            pointer-events: none;
+            z-index: 4;
+            text-transform: uppercase;
+            letter-spacing: 4px;
+            text-align: center;
+            opacity: 0;
+            transition: opacity 0.5s ease, transform 0.5s ease;
+        }
+
+        #wave-alert.show {
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1.1);
+        }
+
+        /* Dead / Game Over Style */
+        #game-over-screen {
+            background: radial-gradient(circle, rgba(20,4,2,0.9) 0%, rgba(5,1,0,0.99) 90%);
+        }
+
+        .dead-title {
+            font-family: 'Rye', serif;
+            font-size: 6rem;
+            color: #aa1111;
+            text-shadow: 0 0 30px rgba(0,0,0,1);
+            letter-spacing: 10px;
+            margin-bottom: 20px;
+            text-transform: uppercase;
+            animation: blood-drip 3s ease forwards;
+        }
+
+        .final-stats {
+            margin: 25px 0 40px 0;
+            font-size: 1.4rem;
+            text-align: center;
+            line-height: 2rem;
+            color: #c4abb0;
+        }
+
+        .final-stats span {
+            color: #da3e16;
+            font-family: 'Rye', serif;
+        }
+
+        /* Pause Screen Menu */
+        #pause-menu h2 {
+            font-family: 'Rye', serif;
+            font-size: 3.5rem;
+            color: #df6a26;
+            margin-bottom: 30px;
+            letter-spacing: 4px;
+        }
+
+        .pause-hint {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 0.9rem;
+            color: #8c7158;
+            letter-spacing: 1px;
+        }
+
+        /* Animations */
+        @keyframes floating {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+            100% { transform: translateY(0px); }
+        }
+
+        @keyframes blood-drip {
+            0% { transform: scale(0.9); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <!-- Game HUD Layout -->
+        <div id="hud" class="hidden">
+            <div class="hud-panel hud-left">
+                <div class="bar-container">
+                    <div class="bar-label">Health</div>
+                    <div class="bar-max"><div id="health-bar" class="bar-fill"></div></div>
+                </div>
+                <div class="bar-container">
+                    <div class="bar-label">Ammo</div>
+                    <div id="ammo-bullets-container"></div>
+                    <span id="reload-text" style="color: #da3e16; font-weight: bold; margin-left: 10px; display: none;">RELOADING...</span>
+                </div>
+            </div>
+            <div class="hud-panel hud-right">
+                <div class="stat-item">Score: <span id="hud-score" class="stat-val">0</span></div>
+                <div class="stat-item">Kills: <span id="hud-kills" class="stat-val">0</span></div>
+                <div id="hud-combo" class="combo-box hidden">X1</div>
+            </div>
+        </div>
+
+        <!-- Dynamic Announcement Alert -->
+        <div id="wave-alert">Wave 1<br><span style="font-size: 1.2rem; font-family: 'Special Elite'; color:#e6c29a;">Draw Your Weapons</span></div>
+
+        <!-- Interactive Canvas Viewport -->
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- Start Main Menu Interface -->
+        <div id="main-menu" class="overlay">
+            <div class="title-wrapper">
+                <h1 class="game-title">Outlaws' Last Stand</h1>
+                <div class="subtitle">A Cinematic Western Tribute</div>
+            </div>
+            <button class="btn" id="start-btn">Start Game</button>
+            <div class="controls-guide">
+                <h3>- Gunslinger Regulations -</h3>
+                <div class="controls-list">
+                    <div><strong>A / D / Arrows:</strong> Run Left/Right</div>
+                    <div><strong>Mouse Movement:</strong> Aim Weapon</div>
+                    <div><strong>Spacebar / W:</strong> Jump Obstacle</div>
+                    <div><strong>Left Click:</strong> Fire Revolver</div>
+                    <div><strong>Key R:</strong> Manual Reload</div>
+                    <div><strong>Key P / Esc:</strong> Pause Game</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- System Pause Intermission Screen -->
+        <div id="pause-menu" class="overlay hidden">
+            <h2>Game Paused</h2>
+            <button class="btn" id="resume-btn" style="margin-bottom: 15px;">Resume Fight</button>
+            <button class="btn" id="abort-btn" style="background: linear-gradient(to bottom, #424242, #212121); border-color: #616161; font-size: 1.2rem; padding: 10px 25px;">Exit Menu</button>
+        </div>
+
+        <!-- Game Over / Elimination Screen -->
+        <div id="game-over-screen" class="overlay hidden">
+            <h1 class="dead-title">YOU DIED</h1>
+            <div class="final-stats">
+                You fell holding your ground.<br>
+                Final Score reached: <span id="final-score">0</span><br>
+                Total Bandits Eliminated: <span id="final-kills">0</span><br>
+                Highest Wave Survived: <span id="final-wave">0</span>
+            </div>
+            <button class="btn" id="restart-btn">Restart Journey</button>
+        </div>
+
+        <div class="pause-hint">Press [P] or [ESC] anytime to pause action.</div>
+    </div>
+
+    <script>
+        // --- PRODUCING SOUND SYNTHESIZERS (WEB AUDIO API) ---
+        // Generates completely unique organic old school arcade sound effects directly via raw oscillators without assets.
+        class SoundSynth {
+            constructor() {
+                this.ctx = null;
+                this.masterVolume = null;
+                this.musicInterval = null;
+            }
+
+            init() {
+                if (this.ctx) return;
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                this.ctx = new AudioContextClass();
+                this.masterVolume = this.ctx.createGain();
+                this.masterVolume.gain.setValueAtTime(0.5, this.ctx.currentTime);
+                this.masterVolume.connect(this.ctx.destination);
+                this.startThemeLoop();
+            }
+
+            playShot() {
+                if (!this.ctx) return;
+                let t = this.ctx.currentTime;
+                // Noise buffer generation for explosive asset textures
+                let bufferSize = this.ctx.sampleRate * 0.12;
+                let buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                let data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    data[i] = Math.random() * 2 - 1;
+                }
+                let noiseNode = this.ctx.createBufferSource();
+                noiseNode.buffer = buffer;
+
+                let filter = this.ctx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(1200, t);
+                filter.frequency.exponentialRampToValueAtTime(100, t + 0.1);
+
+                let gain = this.ctx.createGain();
+                gain.gain.setValueAtTime(0.8, t);
+                gain.gain.exponentialRampToValueAtTime(0.01, t + 0.11);
+
+                noiseNode.connect(filter);
+                filter.connect(gain);
+                gain.connect(this.masterVolume);
+                noiseNode.start(t);
+
+                // Add transient punch via sharp square oscillator
+                let osc = this.ctx.createOscillator();
+                let oscGain = this.ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(300, t);
+                osc.frequency.exponentialRampToValueAtTime(40, t + 0.08);
+                oscGain.gain.setValueAtTime(0.5, t);
+                oscGain.gain.exponentialRampToValueAtTime(0.01, t + 0.08);
+                osc.connect(oscGain);
+                oscGain.connect(this.masterVolume);
+                osc.start(t);
+                osc.stop(t + 0.08);
+            }
+
+            playReload() {
+                if (!this.ctx) return;
+                let t = this.ctx.currentTime;
+                // Double metallic chamber index sound sequence clicks
+                [0, 0.15].forEach(delay => {
+                    let osc = this.ctx.createOscillator();
+                    let gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(800, t + delay);
+                    osc.frequency.setValueAtTime(1500, t + delay + 0.03);
+                    gain.gain.setValueAtTime(0.15, t + delay);
+                    gain.gain.exponentialRampToValueAtTime(0.001, t + delay + 0.05);
+                    osc.connect(gain);
+                    gain.connect(this.masterVolume);
+                    osc.start(t + delay);
+                    osc.stop(t + delay + 0.05);
+                });
+            }
+
+            playHit() {
+                if (!this.ctx) return;
+                let t = this.ctx.currentTime;
+                let osc = this.ctx.createOscillator();
+                let gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(180, t);
+                osc.frequency.linearRampToValueAtTime(60, t + 0.15);
+                gain.gain.setValueAtTime(0.4, t);
+                gain.gain.exponentialRampToValueAtTime(0.01, t + 0.16);
+                osc.connect(gain);
+                gain.connect(this.masterVolume);
+                osc.start(t);
+                osc.stop(t + 0.16);
+            }
+
+            playExplosion() {
+                if (!this.ctx) return;
+                let t = this.ctx.currentTime;
+                let bufferSize = this.ctx.sampleRate * 0.4;
+                let buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                let data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    data[i] = Math.random() * 2 - 1;
+                }
+                let noise = this.ctx.createBufferSource();
+                noise.buffer = buffer;
+                
+                let filter = this.ctx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(300, t);
+                filter.frequency.exponentialRampToValueAtTime(20, t + 0.35);
+
+                let gain = this.ctx.createGain();
+                gain.gain.setValueAtTime(1.0, t);
+                gain.gain.exponentialRampToValueAtTime(0.005, t + 0.38);
+
+                noise.connect(filter);
+                filter.connect(gain);
+                gain.connect(this.masterVolume);
+                noise.start(t);
+            }
+
+            playPickup() {
+                if (!this.ctx) return;
+                let t = this.ctx.currentTime;
+                let osc = this.ctx.createOscillator();
+                let gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(440, t);
+                osc.frequency.exponentialRampToValueAtTime(880, t + 0.15);
+                gain.gain.setValueAtTime(0.25, t);
+                gain.gain.exponentialRampToValueAtTime(0.01, t + 0.18);
+                osc.connect(gain);
+                gain.connect(this.masterVolume);
+                osc.start(t);
+                osc.stop(t + 0.18);
+            }
+
+            startThemeLoop() {
+                // Procedural spaghetti-western baseline theme simulation engine
+                let notes = [110, 110, 130, 146, 165, 165, 146, 130]; // Low scale melancholic cinematic arpeggios
+                let beat = 0;
+                
+                this.musicInterval = setInterval(() => {
+                    if (!this.ctx || this.ctx.state === 'suspended') return;
+                    let t = this.ctx.currentTime;
+                    
+                    // Simple bass string rhythm pulse tracking
+                    let osc = this.ctx.createOscillator();
+                    let gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(notes[beat % notes.length], t);
+                    
+                    gain.gain.setValueAtTime(0.12, t);
+                    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.38);
+                    
+                    osc.connect(gain);
+                    gain.connect(this.masterVolume);
+                    osc.start(t);
+                    osc.stop(t + 0.4);
+
+                    // Random atmospheric treble accent whistles mimicking cinematic atmosphere
+                    if (beat % 4 === 2 && Math.random() > 0.4) {
+                        let whistle = this.ctx.createOscillator();
+                        let whistleGain = this.ctx.createGain();
+                        whistle.type = 'sine';
+                        let f = 587.33 * (Math.random() > 0.5 ? 1.2 : 1.0);
+                        whistle.frequency.setValueAtTime(f, t);
+                        whistle.frequency.linearRampToValueAtTime(f * 0.9, t + 0.5);
+                        
+                        whistleGain.gain.setValueAtTime(0.04, t);
+                        whistleGain.gain.linearRampToValueAtTime(0.04, t + 0.3);
+                        whistleGain.gain.exponentialRampToValueAtTime(0.001, t + 0.5);
+                        
+                        whistle.connect(whistleGain);
+                        whistleGain.connect(this.masterVolume);
+                        whistle.start(t);
+                        whistle.stop(t + 0.5);
+                    }
+                    beat++;
+                }, 400);
+            }
+        }
+
+        const audio = new SoundSynth();
+
+        // --- GLOBAL SETUP & ENUM CONFIGURATIONS ---
+        const GameState = { MENU: 0, PLAYING: 1, PAUSED: 2, GAMEOVER: 3 };
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        let width = canvas.width = window.innerWidth;
+        let height = canvas.height = window.innerHeight;
+
+        window.addEventListener('resize', () => {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+            if (game) game.handleResize();
+        });
+
+        // --- PARTICLE SIMULATION CLASS ---
+        class Particle {
+            constructor(x, y, type, color = '#df6a26') {
+                this.x = x;
+                this.y = y;
+                this.type = type; // 'dust', 'spark', 'blood', 'smoke', 'explosion'
+                this.color = color;
+                this.alpha = 1;
+                this.life = 1;
+                
+                switch(type) {
+                    case 'dust':
+                        this.vx = -Math.random() * 2 - 1;
+                        this.vy = Math.random() * 0.5 - 0.25;
+                        this.radius = Math.random() * 3 + 1;
+                        this.decay = Math.random() * 0.01 + 0.005;
+                        break;
+                    case 'spark':
+                        let angle = Math.random() * Math.PI * 2;
+                        let speed = Math.random() * 5 + 2;
+                        this.vx = Math.cos(angle) * speed;
+                        this.vy = Math.sin(angle) * speed - 1;
+                        this.radius = Math.random() * 2 + 1;
+                        this.decay = Math.random() * 0.04 + 0.02;
+                        break;
+                    case 'blood':
+                        this.vx = Math.random() * 4 - 2;
+                        this.vy = -Math.random() * 3 - 1;
+                        this.radius = Math.random() * 2.5 + 1;
+                        this.decay = Math.random() * 0.03 + 0.02;
+                        break;
+                    case 'smoke':
+                        this.vx = Math.random() * 0.8 - 0.4;
+                        this.vy = -Math.random() * 1.5 - 0.5;
+                        this.radius = Math.random() * 6 + 4;
+                        this.decay = Math.random() * 0.02 + 0.01;
+                        break;
+                    case 'explosion':
+                        let exAngle = Math.random() * Math.PI * 2;
+                        let exSpeed = Math.random() * 8 + 3;
+                        this.vx = Math.cos(exAngle) * exSpeed;
+                        this.vy = Math.sin(exAngle) * exSpeed;
+                        this.radius = Math.random() * 12 + 6;
+                        this.decay = Math.random() * 0.03 + 0.015;
+                        break;
+                }
+            }
+
+            update(dt) {
+                this.x += this.vx * dt * 60;
+                this.y += this.vy * dt * 60;
+                
+                if (this.type === 'blood') {
+                    this.vy += 0.15 * dt * 60; // Gravity mechanics on heavy fluid blood drops
+                }
+                
+                this.life -= this.decay * dt * 60;
+                this.alpha = Math.max(0, this.life);
+            }
+
+            draw(ctx) {
+                ctx.save();
+                ctx.globalAlpha = this.alpha;
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        // --- BACKGROUND PARALLAX LAYER SYSTEM ---
+        class ParallaxBackground {
+            constructor() {
+                this.layers = [
+                    { speed: 0.05, draw: (ctx, offset) => this.drawSky(ctx) },
+                    { speed: 0.15, draw: (ctx, offset) => this.drawDistantMesas(ctx, offset) },
+                    { speed: 0.40, draw: (ctx, offset) => this.drawMidgroundTown(ctx, offset) },
+                    { speed: 0.75, draw: (ctx, offset) => this.drawEnvironmentDetails(ctx, offset) }
+                ];
+                this.clouds = [];
+                for(let i=0; i<6; i++) {
+                    this.clouds.push({
+                        x: Math.random() * width,
+                        y: Math.random() * (height * 0.3),
+                        w: Math.random() * 120 + 80,
+                        h: Math.random() * 25 + 15,
+                        speed: Math.random() * 10 + 5
+                    });
+                }
+            }
+
+            update(dt, camX) {
+                this.clouds.forEach(c => {
+                    c.x -= c.speed * dt;
+                    if (c.x + c.w < 0) {
+                        c.x = width + Math.random() * 100;
+                        c.y = Math.random() * (height * 0.3);
+                    }
+                });
+            }
+
+            drawSky(ctx) {
+                // Giant cinematic orange sun backdrop silhouette
+                let sunX = width * 0.75;
+                let sunY = height * 0.55;
+                let rad = Math.min(width, height) * 0.28;
+                
+                let gradient = ctx.createRadialGradient(sunX, sunY, 10, sunX, sunY, rad * 1.5);
+                gradient.addColorStop(0, '#ffdf8c');
+                gradient.addColorStop(0.2, '#fca232');
+                gradient.addColorStop(0.5, '#da3e16');
+                gradient.addColorStop(1, '#2c0d04');
+                
+                ctx.fillStyle = gradient;
+                ctx.fillRect(0, 0, width, height);
+
+                ctx.fillStyle = 'rgba(255, 230, 180, 0.12)';
+                this.clouds.forEach(c => {
+                    ctx.beginPath();
+                    ctx.ellipse(c.x, c.y, c.w, c.h, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+            }
+
+            drawDistantMesas(ctx, offset) {
+                ctx.fillStyle = '#4a1509';
+                ctx.beginPath();
+                ctx.moveTo(0, height);
+                
+                // Procedural generation simulation vector paths for rocky western cliffs
+                let x = 0;
+                let points = [0, 0.25, 0.45, 0.55, 0.8, 1.1];
+                let heights = [0.65, 0.52, 0.54, 0.45, 0.62, 0.58];
+                
+                let startX = -(offset % (width * 1.5));
+                ctx.moveTo(startX, height);
+                
+                for(let step = 0; step < 3; step++) {
+                    let base = step * width * 1.2 + startX;
+                    ctx.lineTo(base, height * 0.7);
+                    ctx.lineTo(base + width * 0.1, height * 0.58);
+                    ctx.lineTo(base + width * 0.3, height * 0.58);
+                    ctx.lineTo(base + width * 0.4, height * 0.64);
+                    ctx.lineTo(base + width * 0.6, height * 0.48);
+                    ctx.lineTo(base + width * 0.75, height * 0.48);
+                    ctx.lineTo(base + width * 0.9, height * 0.7);
+                }
+                ctx.lineTo(width, height);
+                ctx.closePath();
+                ctx.fill();
+            }
+
+            drawMidgroundTown(ctx, offset) {
+                ctx.fillStyle = '#240802';
+                let startX = -(offset % 1200);
+                
+                // Simple structural geometric rhythm rendering traditional old storefront saloon lines
+                for (let i = 0; i < 4; i++) {
+                    let bx = startX + i * 400;
+                    // Saloon building unit shapes
+                    ctx.fillRect(bx, height * 0.52, 140, height * 0.28);
+                    ctx.fillRect(bx + 20, height * 0.46, 100, height * 0.06); // False front walls
+                    
+                    // Windmills & telegraph poles silhouettes
+                    ctx.fillRect(bx + 220, height * 0.42, 6, height * 0.38);
+                    ctx.fillRect(bx + 205, height * 0.45, 35, 4);
+                    
+                    // Small houses / wagons outlines
+                    ctx.beginPath();
+                    ctx.moveTo(bx + 280, height * 0.8);
+                    ctx.lineTo(bx + 280, height * 0.62);
+                    ctx.lineTo(bx + 320, height * 0.56);
+                    ctx.lineTo(bx + 360, height * 0.62);
+                    ctx.lineTo(bx + 360, height * 0.8);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+            }
+
+            drawEnvironmentDetails(ctx, offset) {
+                ctx.fillStyle = '#0f0301';
+                let startX = -(offset % 800);
+                
+                // Foreground layout elements rendering scattered cactus plants and fence frameworks
+                for(let i = 0; i < 5; i++) {
+                    let cx = startX + i * 250;
+                    
+                    // Saguaro cactus silhouette drawing sequence
+                    ctx.fillRect(cx, height * 0.65, 14, height * 0.15); // Main trunk
+                    ctx.fillRect(cx - 15, height * 0.70, 20, 10);      // Left branch joint
+                    ctx.fillRect(cx - 15, height * 0.62, 10, 18);
+                    ctx.fillRect(cx + 9, height * 0.73, 20, 10);       // Right branch joint
+                    ctx.fillRect(cx + 19, height * 0.66, 10, 17);
+                }
+            }
+
+            render(ctx, camX) {
+                this.layers.forEach(layer => {
+                    let currentOffset = camX * layer.speed;
+                    layer.draw(ctx, currentOffset);
+                });
+            }
+        }
+
+        // --- PHYSICAL COLLISION PLATFORM CLASS ---
+        class Platform {
+            constructor(x, y, w, h) {
+                this.x = x;
+                this.y = y;
+                this.w = w;
+                this.h = h;
+            }
+
+            draw(ctx, camX) {
+                ctx.save();
+                ctx.fillStyle = '#070100';
+                ctx.strokeStyle = '#42160a';
+                ctx.lineWidth = 3;
+                
+                // Draw rustic horizontal layout lines mimicking heavy lumber planks
+                ctx.fillRect(this.x - camX, this.y, this.w, this.h);
+                ctx.strokeRect(this.x - camX, this.y, this.w, this.h);
+                
+                // Add minor structural wooden texture strips lines
+                ctx.fillStyle = '#170603';
+                for (let px = 20; px < this.w; px += 40) {
+                    ctx.fillRect(this.x + px - camX, this.y + 4, 2, this.h - 8);
+                }
+                ctx.restore();
+            }
+        }
+
+        // --- INTERACTIVE PICKUP ITEM GENERATOR ---
+        class Pickup {
+            constructor(x, y, type) {
+                this.x = x;
+                this.y = y;
+                this.type = type; // 'health' or 'ammo'
+                this.w = 30;
+                this.h = 24;
+                this.bobTimer = Math.random() * 10;
+                this.baseY = y;
+                this.alive = true;
+            }
+
+            update(dt) {
+                this.bobTimer += dt * 4;
+                this.y = this.baseY + Math.sin(this.bobTimer) * 6;
+            }
+
+            draw(ctx, camX) {
+                ctx.save();
+                let rx = this.x - camX;
+                
+                if (this.type === 'health') {
+                    // Traditional emergency medicine chest graphic box
+                    ctx.fillStyle = '#8a1c0e';
+                    ctx.fillRect(rx, this.y, this.w, this.h);
+                    ctx.fillStyle = '#f5e2cc';
+                    // Cross emblem marks
+                    ctx.fillRect(rx + this.w/2 - 3, this.y + 4, 6, this.h - 8);
+                    ctx.fillRect(rx + 4, this.y + this.h/2 - 3, this.w - 8, 6);
+                } else {
+                    // Vintage metallic brass ammunition storage supply box crate
+                    ctx.fillStyle = '#a17618';
+                    ctx.fillRect(rx, this.y, this.w, this.h);
+                    ctx.fillStyle = '#0f0301';
+                    ctx.strokeRect(rx, this.y, this.w, this.h);
+                    // Bullet graphical accent silhouette stamp lines
+                    ctx.fillStyle = '#fcd038';
+                    ctx.fillRect(rx + 8, this.y + 6, 4, 12);
+                    ctx.fillRect(rx + 18, this.y + 6, 4, 12);
+                }
+                ctx.restore();
+            }
+        }
+
+        // --- BULLET MISSILE CLASS ---
+        class Bullet {
+            constructor(x, y, targetX, targetY, isPlayerOwned, damage = 1) {
+                this.x = x;
+                this.y = y;
+                this.isPlayerOwned = isPlayerOwned;
+                this.damage = damage;
+                this.speed = isPlayerOwned ? 900 : 500;
+                this.radius = 3;
+                this.alive = true;
+
+                let angle = Math.atan2(targetY - y, targetX - x);
+                this.vx = Math.cos(angle) * this.speed;
+                this.vy = Math.sin(angle) * this.speed;
+            }
+
+            update(dt) {
+                this.x += this.vx * dt;
+                this.y += this.vy * dt;
+                
+                // Basic cleanup check boundaries
+                if (this.y < 0 || this.y > height || Math.abs(this.vx) < 1) {
+                    this.alive = false;
+                }
+            }
+
+            draw(ctx, camX) {
+                ctx.save();
+                ctx.fillStyle = this.isPlayerOwned ? '#fff3cc' : '#ff4d14';
+                ctx.shadowColor = this.isPlayerOwned ? '#ffae19' : '#ff1414';
+                ctx.shadowBlur = 8;
+                
+                ctx.beginPath();
+                ctx.arc(this.x - camX, this.y, this.radius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        // --- LIVING ENTITY BASE SUPERCLASS ---
+        class Entity {
+            constructor(x, y, maxHealth) {
+                this.x = x;
+                this.y = y;
+                this.w = 40;
+                this.h = 65;
+                this.vx = 0;
+                this.vy = 0;
+                this.maxHealth = maxHealth;
+                this.health = maxHealth;
+                this.isGrounded = false;
+                this.facingRight = true;
+                this.hurtTimer = 0;
+                this.shootCooldown = 0;
+            }
+
+            applyGravityAndPhysics(dt, platforms, groundLevel) {
+                this.vy += 1600 * dt; // Gravity acceleration rating constants
+                this.x += this.vx * dt;
+                this.y += this.vy * dt;
+
+                this.isGrounded = false;
+
+                // Ground level threshold checks
+                if (this.y + this.h >= groundLevel) {
+                    this.y = groundLevel - this.h;
+                    this.vy = 0;
+                    this.isGrounded = true;
+                }
+
+                // Interactive structural platform bounding logic evaluations
+                for (let plat of platforms) {
+                    if (this.vx >= 0 ? (this.x + this.w > plat.x && this.x < plat.x + plat.w) : (this.x < plat.x + plat.w && this.x + this.w > plat.x)) {
+                        if (this.vy > 0 && this.y + this.h - this.vy * dt <= plat.y + 6 && this.y + this.h >= plat.y) {
+                            this.y = plat.y - this.h;
+                            this.vy = 0;
+                            this.isGrounded = true;
+                        }
+                    }
+                }
+            }
+        }
+
+        // --- HERO PLAYER CHARACTER GUNSLINGER ---
+        class Player extends Entity {
+            constructor(x, y) {
+                super(x, y, 10); // Standard starting health pool allocation
+                this.maxAmmo = 6;
+                this.ammo = 6;
+                this.reloadTimer = 0;
+                this.isReloading = false;
+                this.speed = 320;
+                this.aimAngle = 0;
+                this.recoilOffset = 0;
+                this.runCycle = 0;
+            }
+
+            update(dt, input, mouseWorldX, mouseWorldY, platforms, groundLevel) {
+                if (this.hurtTimer > 0) this.hurtTimer -= dt;
+                if (this.shootCooldown > 0) this.shootCooldown -= dt;
+
+                // Handle Reload State Updates
+                if (this.isReloading) {
+                    this.reloadTimer -= dt;
+                    if (this.reloadTimer <= 0) {
+                        this.ammo = this.maxAmmo;
+                        this.isReloading = false;
+                        document.getElementById('reload-text').style.display = 'none';
+                        game.updateAmmoUI();
+                    }
+                }
+
+                // Movement Inputs Mapping
+                this.vx = 0;
+                if (input.keys['KeyA'] || input.keys['ArrowLeft']) {
+                    this.vx = -this.speed;
+                    this.facingRight = false;
+                }
+                if (input.keys['KeyD'] || input.keys['ArrowRight']) {
+                    this.vx = this.speed;
+                    this.facingRight = true;
+                }
+
+                if (this.vx !== 0 && this.isGrounded) {
+                    this.runCycle += dt * 14;
+                } else {
+                    this.runCycle = 0;
+                }
+
+                // Jump Activation Controls
+                if ((input.keys['Space'] || input.keys['KeyW'] || input.keys['ArrowUp']) && this.isGrounded) {
+                    this.vy = -680;
+                    this.isGrounded = false;
+                }
+
+                // Manual Trigger Reload Actions
+                if (input.keys['KeyR'] && !this.isReloading && this.ammo < this.maxAmmo) {
+                    this.triggerReload();
+                }
+
+                this.applyGravityAndPhysics(dt, platforms, groundLevel);
+
+                // Tracking dynamic multi-directional arm rotation coordinates
+                this.aimAngle = Math.atan2(mouseWorldY - (this.y + 24), mouseWorldX - (this.x + this.w/2));
+
+                if (this.recoilOffset > 0) {
+                    this.recoilOffset -= dt * 30;
+                } else {
+                    this.recoilOffset = 0;
+                }
+            }
+
+            triggerReload() {
+                this.isReloading = true;
+                this.reloadTimer = 1.2; // Reload window operations cycle length seconds
+                document.getElementById('reload-text').style.display = 'inline';
+                audio.playReload();
+            }
+
+            fire(mouseWorldX, mouseWorldY) {
+                if (this.isReloading) return null;
+                if (this.ammo <= 0) {
+                    this.triggerReload();
+                    return null;
+                }
+                if (this.shootCooldown > 0) return null;
+
+                this.ammo--;
+                this.shootCooldown = 0.22; // Semi automatic speed timing limitation barriers
+                this.recoilOffset = 12;
+                audio.playShot();
+                game.updateAmmoUI();
+
+                // Spawn flash barrel particles tracking direction arrays
+                let muzzleX = this.x + this.w/2 + Math.cos(this.aimAngle) * 28;
+                let muzzleY = this.y + 24 + Math.sin(this.aimAngle) * 28;
+                
+                for(let i=0; i<4; i++) {
+                    game.particles.push(new Particle(muzzleX, muzzleY, 'spark', '#ffdf66'));
+                }
+                game.particles.push(new Particle(muzzleX, muzzleY, 'smoke', 'rgba(200,200,200,0.4)'));
+
+                return new Bullet(muzzleX, muzzleY, mouseWorldX, mouseWorldY, true);
+            }
+
+            draw(ctx, camX) {
+                ctx.save();
+                let rx = this.x - camX;
+                
+                // Damage Flash Rendering Overrides
+                if (this.hurtTimer > 0 && Math.floor(this.hurtTimer * 15) % 2 === 0) {
+                    ctx.fillStyle = '#ff3333';
+                } else {
+                    ctx.fillStyle = '#0a0301'; // Stylized high contrast profile darkness silhouette look
+                }
+
+                // Animated leg movement vectors mapping
+                let legOffset = Math.sin(this.runCycle) * 8;
+                if (!this.isGrounded) legOffset = 6;
+
+                // Left & Right boots shapes
+                ctx.fillRect(rx + 6, this.y + this.h - 12 + (legOffset > 0 ? legOffset : 0), 10, 12);
+                ctx.fillRect(rx + this.w - 16, this.y + this.h - 12 + (legOffset < 0 ? -legOffset : 0), 10, 12);
+
+                // Long leather dust coat / Poncho drapes shape profiles
+                ctx.beginPath();
+                ctx.moveTo(rx + 4, this.y + 18);
+                ctx.lineTo(rx + this.w - 4, this.y + 18);
+                ctx.lineTo(rx + this.w + 2, this.y + this.h - 16);
+                ctx.lineTo(rx - 2, this.y + this.h - 16);
+                ctx.closePath();
+                ctx.fill();
+
+                // Head module geometry elements
+                ctx.beginPath();
+                ctx.arc(rx + this.w/2, this.y + 12, 10, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Iconic Gunslinger Western Cowboy Wide Brim Hat vector drawings
+                ctx.fillStyle = '#050100';
+                ctx.fillRect(rx - 6, this.y + 4, this.w + 12, 4); // Hat brim line
+                ctx.fillRect(rx + 8, this.y - 4, this.w - 16, 8); // Crown top block
+
+                // Weapon aiming mechanics visualization arm layers
+                ctx.translate(rx + this.w/2, this.y + 24);
+                ctx.rotate(this.aimAngle);
+                
+                // Recoil offset vector compression checks
+                let armLength = 22 - this.recoilOffset;
+                ctx.fillRect(0, -3, armLength, 7); // Extended targeting weapon arm
+                ctx.fillStyle = '#cc9621';
+                ctx.fillRect(armLength - 2, -2, 6, 4); // Metallic revolver pistol piece accent highlight
+
+                ctx.restore();
+            }
+        }
+
+        // --- ENEMY BANDIT OUTLAW AI FACTION CLASSES ---
+        class Enemy extends Entity {
+            constructor(x, y, type) {
+                let maxH = 1;
+                if (type === 'strong') maxH = 3;
+                if (type === 'boss') maxH = 20;
+
+                super(x, y, maxH);
+                this.type = type; // 'basic', 'fast', 'strong', 'boss'
+                this.shootTimer = Math.random() * 2 + 1;
+                
+                // Configure variant archetype specifications attributes
+                switch(type) {
+                    case 'basic':
+                        this.speed = 100 + Math.random() * 40;
+                        this.color = '#140602';
+                        this.scoreValue = 100;
+                        break;
+                    case 'fast':
+                        this.speed = 190 + Math.random() * 50;
+                        this.w = 36;
+                        this.h = 60;
+                        this.scoreValue = 150;
+                        break;
+                    case 'strong':
+                        this.speed = 60;
+                        this.w = 50;
+                        this.h = 75;
+                        this.color = '#1c0904';
+                        this.scoreValue = 300;
+                        break;
+                    case 'boss':
+                        this.speed = 80;
+                        this.w = 70;
+                        this.h = 100;
+                        this.scoreValue = 2000;
+                        this.shootTimer = 0.5;
+                        break;
+                }
+                this.runCycle = Math.random() * 10;
+            }
+
+            update(dt, player, platforms, groundLevel) {
+                if (this.hurtTimer > 0) this.hurtTimer -= dt;
+                
+                let distToPlayer = player.x - this.x;
+                this.facingRight = distToPlayer > 0;
+
+                // Simple state tracking behavior mapping routine rules AI
+                this.vx = 0;
+                let combatRange = this.type === 'boss' ? 500 : 350;
+                
+                if (Math.abs(distToPlayer) > combatRange) {
+                    this.vx = this.facingRight ? this.speed : -this.speed;
+                } else if (Math.abs(distToPlayer) < combatRange - 100 && this.type !== 'boss') {
+                    // Backpedal keep distance defensive patterns adjustment matrix
+                    this.vx = this.facingRight ? -this.speed * 0.6 : this.speed * 0.6;
+                }
+
+                if (this.vx !== 0 && this.isGrounded) {
+                    this.runCycle += dt * 12;
+                }
+
+                // AI basic jumping routine checks when dealing with platform borders
+                if (this.isGrounded && Math.random() < 0.015) {
+                    // Check if obstacle forces a jump maneuver step
+                    for(let plat of platforms) {
+                        if (Math.abs(this.x - plat.x) < 60 && this.y > plat.y) {
+                            this.vy = -620;
+                            break;
+                        }
+                    }
+                }
+
+                this.applyGravityAndPhysics(dt, platforms, groundLevel);
+
+                // Shooting cycle timers validation check steps
+                this.shootTimer -= dt;
+                if (this.shootTimer <= 0 && Math.abs(distToPlayer) < 650) {
+                    this.fireAtPlayer(player);
+                    this.shootTimer = this.type === 'boss' ? 0.45 : (this.type === 'strong' ? 2.5 : Math.random() * 2 + 1.2);
+                }
+            }
+
+            fireAtPlayer(player) {
+                // Predictive slightly scattered AI error factor calculations offsets
+                let spread = this.type === 'boss' ? 40 : 25;
+                let targetX = player.x + player.w/2 + (Math.random() * spread - spread/2);
+                let targetY = player.y + player.h/2 + (Math.random() * spread - spread/2);
+                
+                audio.playShot();
+                let bullet = new Bullet(this.x + this.w/2, this.y + 20, targetX, targetY, false);
+                game.bullets.push(bullet);
+
+                // Flash muzzle particles
+                for(let i=0; i<2; i++) {
+                    game.particles.push(new Particle(this.x + this.w/2, this.y + 20, 'spark', '#ff7733'));
+                }
+            }
+
+            draw(ctx, camX) {
+                ctx.save();
+                let rx = this.x - camX;
+
+                if (this.hurtTimer > 0 && Math.floor(this.hurtTimer * 15) % 2 === 0) {
+                    ctx.fillStyle = '#ffffff';
+                } else {
+                    ctx.fillStyle = this.type === 'fast' ? '#330f05' : (this.type === 'strong' ? '#080100' : '#170603');
+                }
+
+                // Leg systems render matrices
+                let legOffset = Math.sin(this.runCycle) * 6;
+                ctx.fillRect(rx + 4, this.y + this.h - 10 + (legOffset > 0 ? legOffset : 0), 8, 10);
+                ctx.fillRect(rx + this.w - 12, this.y + this.h - 10 + (legOffset < 0 ? -legOffset : 0), 8, 10);
+
+                // Body mass forms
+                ctx.fillRect(rx + 2, this.y + 16, this.w - 4, this.h - 26);
+
+                // Head block node
+                ctx.beginPath();
+                ctx.arc(rx + this.w/2, this.y + 10, 8, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Distinct Archetype Visual Indicators
+                ctx.fillStyle = '#000000';
+                if (this.type === 'fast') {
+                    // Draw flowing bandit bandana masks trailing back accents
+                    ctx.fillStyle = '#a82c16';
+                    ctx.fillRect(this.facingRight ? rx - 4 : rx + this.w - 2, this.y + 8, 8, 4);
+                } else if (this.type === 'strong') {
+                    // Large top hat structural block silhouettes
+                    ctx.fillRect(rx + 2, this.y - 2, this.w - 4, 4);
+                    ctx.fillRect(rx + 8, this.y - 14, this.w - 16, 12);
+                } else if (this.type === 'boss') {
+                    // Legendary heavy flat hat block silhouette layouts
+                    ctx.fillStyle = '#420b00';
+                    ctx.fillRect(rx - 10, this.y + 2, this.w + 20, 4);
+                    ctx.fillRect(rx + 10, this.y - 8, this.w - 20, 10);
+                    
+                    // Render miniature boss health status line tracker overhead locally
+                    let bw = this.w * (this.health / this.maxHealth);
+                    ctx.fillStyle = 'rgba(0,0,0,0.5)';
+                    ctx.fillRect(rx, this.y - 22, this.w, 6);
+                    ctx.fillStyle = '#ff1111';
+                    ctx.fillRect(rx, this.y - 22, bw, 6);
+                } else {
+                    // Standard bowler round bandit hat layout lines
+                    ctx.beginPath();
+                    ctx.arc(rx + this.w/2, this.y + 3, 10, Math.PI, 0);
+                    ctx.fill();
+                    ctx.fillRect(rx + 2, this.y + 2, this.w - 4, 3);
+                }
+
+                // Draw aiming weapon extension stick indicator nodes tracking targets
+                ctx.fillStyle = '#211c1b';
+                let gunLen = this.type === 'boss' ? 35 : 20;
+                if (this.facingRight) {
+                    ctx.fillRect(rx + this.w - 5, this.y + 22, gunLen, 5);
+                } else {
+                    ctx.fillRect(rx - gunLen + 5, this.y + 22, gunLen, 5);
+                }
+
+                ctx.restore();
+            }
+        }
+
+        // --- GAME CONTROLS KEYBOARD / MOUSE INPUT BINDINGS MGR ---
+        class InputHandler {
+            constructor() {
+                this.keys = {};
+                this.mouseX = 0;
+                this.mouseY = 0;
+                this.clicked = false;
+
+                window.addEventListener('keydown', e => {
+                    this.keys[e.code] = true;
+                    if (e.code === 'KeyP' || e.code === 'Escape') {
+                        if (game) game.togglePause();
+                    }
+                });
+                
+                window.addEventListener('keyup', e => {
+                    this.keys[e.code] = false;
+                });
+
+                canvas.addEventListener('mousemove', e => {
+                    let rect = canvas.getBoundingClientRect();
+                    this.mouseX = e.clientX - rect.left;
+                    this.mouseY = e.clientY - rect.top;
+                });
+
+                canvas.addEventListener('mousedown', e => {
+                    if (e.button === 0) this.clicked = true;
+                });
+
+                canvas.addEventListener('mouseup', e => {
+                    if (e.button === 0) this.clicked = false;
+                });
+            }
+        }
+
+        // --- CORE GAME ARCHITECTURE ENGINE CONTROL MAIN CLASS ---
+        class GameEngine {
+            constructor() {
+                this.state = GameState.MENU;
+                this.input = new InputHandler();
+                this.bg = new ParallaxBackground();
+                this.player = new Player(200, 400);
+                
+                this.platforms = [];
+                this.enemies = [];
+                this.bullets = [];
+                this.particles = [];
+                this.pickups = [];
+
+                this.camX = 0;
+                this.groundLevel = height - 80;
+                this.score = 0;
+                this.kills = 0;
+                this.wave = 1;
+                this.waveInProgress = false;
+                this.waveTimer = 0;
+                
+                this.combo = 1;
+                this.comboTimer = 0;
+
+                this.cameraShake = 0;
+                this.timeScale = 1.0; // Dynamic slow motion manipulation variable
+                this.slowMoTimer = 0;
+                this.flashIntensity = 0;
+
+                this.initLevelScaffold();
+            }
+
+            initLevelScaffold() {
+                this.platforms = [
+                    new Platform(400, height - 220, 200, 25),
+                    new Platform(750, height - 340, 250, 25),
+                    new Platform(1200, height - 200, 300, 25),
+                    new Platform(1700, height - 320, 200, 25),
+                    new Platform(2100, height - 220, 250, 25)
+                ];
+            }
+
+            handleResize() {
+                this.groundLevel = height - 80;
+                this.initLevelScaffold();
+            }
+
+            start() {
+                audio.init();
+                this.state = GameState.PLAYING;
+                document.getElementById('main-menu').classList.add('hidden');
+                document.getElementById('hud').classList.remove('hidden');
+                this.triggerWaveAnnouncement(`Wave ${this.wave}`, "Survive the Outlaw Assault");
+                this.spawnWaveForce();
+            }
+
+            togglePause() {
+                if (this.state === GameState.PLAYING) {
+                    this.state = GameState.PAUSED;
+                    document.getElementById('pause-menu').classList.remove('hidden');
+                } else if (this.state === GameState.PAUSED) {
+                    this.state = GameState.PLAYING;
+                    document.getElementById('pause-menu').classList.add('hidden');
+                }
+            }
+
+            triggerGameOver() {
+                this.state = GameState.GAMEOVER;
+                document.getElementById('hud').classList.add('hidden');
+                document.getElementById('game-over-screen').classList.remove('hidden');
+                document.getElementById('final-score').innerText = this.score;
+                document.getElementById('final-kills').innerText = this.kills;
+                document.getElementById('final-wave').innerText = this.wave;
+            }
+
+            restart() {
+                this.player = new Player(200, 400);
+                this.enemies = [];
+                this.bullets = [];
+                this.particles = [];
+                this.pickups = [];
+                this.score = 0;
+                this.kills = 0;
+                this.wave = 1;
+                this.combo = 1;
+                this.comboTimer = 0;
+                this.camX = 0;
+                this.timeScale = 1.0;
+                this.slowMoTimer = 0;
+                this.flashIntensity = 0;
+
+                document.getElementById('hud-score').innerText = "0";
+                document.getElementById('hud-kills').innerText = "0";
+                this.updateHealthUI();
+                this.updateAmmoUI();
+
+                document.getElementById('game-over-screen').classList.add('hidden');
+                document.getElementById('hud').classList.remove('hidden');
+                
+                this.state = GameState.PLAYING;
+                this.triggerWaveAnnouncement(`Wave ${this.wave}`, "Draw Quick, Die Slow");
+                this.spawnWaveForce();
+            }
+
+            triggerWaveAnnouncement(title, subtitle) {
+                let alertElement = document.getElementById('wave-alert');
+                alertElement.innerHTML = `${title}<br><span style="font-size: 1.3rem; font-family:'Special Elite'; color:#e6c29a;">${subtitle}</span>`;
+                alertElement.classList.add('show');
+                setTimeout(() => {
+                    alertElement.classList.remove('show');
+                }, 2500);
+            }
+
+            spawnWaveForce() {
+                this.waveInProgress = true;
+                
+                // Determine sequence based on wave index thresholds
+                if (this.wave % 4 === 0) {
+                    // Legendary Boss Encounter Stage Sequence
+                    this.triggerWaveAnnouncement(`WANTED: BOSS`, "Defeat the Minigun Chief");
+                    this.enemies.push(new Enemy(this.player.x + 800, this.groundLevel - 110, 'boss'));
+                    return;
+                }
+
+                let totalSpawnCount = 3 + this.wave * 2;
+                for (let i = 0; i < totalSpawnCount; i++) {
+                    let spawnOffset = 500 + Math.random() * 1200 + (i * 150);
+                    let sideChoice = Math.random() > 0.5 ? 1 : -1;
+                    let targetX = this.player.x + (sideChoice * spawnOffset);
+                    
+                    // Enforce map safety spawning ranges
+                    if (targetX < 50) targetX = this.player.x + 600 + (i * 50);
+
+                    // Choose dynamic enemy archetype ratios pool weights
+                    let rand = Math.random();
+                    let type = 'basic';
+                    if (this.wave > 1 && rand > 0.75) type = 'fast';
+                    if (this.wave > 2 && rand < 0.25) type = 'strong';
+
+                    this.enemies.push(new Enemy(targetX, this.groundLevel - 80, type));
+                }
+            }
+
+            addScore(baseValue) {
+                this.score += baseValue * this.combo;
+                document.getElementById('hud-score').innerText = this.score;
+            }
+
+            registerKill() {
+                this.kills++;
+                document.getElementById('hud-kills').innerText = this.kills;
+                
+                // Handle dynamic Combo expansion metrics tracking
+                this.combo++;
+                this.comboTimer = 3.5; // Combo hold decay threshold limit window seconds
+                let comboHUD = document.getElementById('hud-combo');
+                comboHUD.innerText = `X${this.combo}`;
+                comboHUD.classList.remove('hidden');
+                comboHUD.classList.add('pop');
+                setTimeout(() => comboHUD.classList.remove('pop'), 100);
+            }
+
+            updateHealthUI() {
+                let percentage = (this.player.health / this.player.maxHealth) * 100;
+                document.getElementById('health-bar').style.width = `${Math.max(0, percentage)}%`;
+            }
+
+            updateAmmoUI() {
+                let container = document.getElementById('ammo-bullets-container');
+                container.innerHTML = '';
+                for(let i=0; i<this.player.maxAmmo; i++) {
+                    let b = document.createElement('div');
+                    b.className = `ammo-bullet ${i >= this.player.ammo ? 'spent' : ''}`;
+                    container.appendChild(b);
+                }
+            }
+
+            spawnImpactParticles(x, y, count, type, color) {
+                for(let i=0; i<count; i++) {
+                    this.particles.push(new Particle(x, y, type, color));
+                }
+            }
+
+            update(dt) {
+                // Decay UI visual flash components modifiers independently from normal timescales
+                if (this.flashIntensity > 0) this.flashIntensity -= dt * 3;
+
+                if (this.state !== GameState.PLAYING) return;
+
+                // Handle system Slow Motion timing parameters updates
+                if (this.slowMoTimer > 0) {
+                    this.slowMoTimer -= dt;
+                    if (this.slowMoTimer <= 0) this.timeScale = 1.0;
+                }
+
+                // Inject targeted delta timing modifier scaling matrices overrides
+                let scaledDt = dt * this.timeScale;
+
+                // Combo Timer Decay Trackers
+                if (this.combo > 1) {
+                    this.comboTimer -= scaledDt;
+                    if (this.comboTimer <= 0) {
+                        this.combo = 1;
+                        document.getElementById('hud-combo').classList.add('hidden');
+                    }
+                }
+
+                // Keep constant wind dust particle generation loops running across levels
+                if (Math.random() < 0.15) {
+                    this.particles.push(new Particle(this.camX + width + 50, Math.random() * height, 'dust', 'rgba(230, 140, 70, 0.25)'));
+                }
+
+                // Interpret targeting conversion offsets tracking camera movements coordinates bounds
+                let mouseWorldX = this.input.mouseX + this.camX;
+                let mouseWorldY = this.input.mouseY;
+
+                // Update Player
+                this.player.update(scaledDt, this.input, mouseWorldX, mouseWorldY, this.platforms, this.groundLevel);
+
+                // Smooth linear camera target tracking logic around player center focus weights
+                let targetCamX = this.player.x - width * 0.35;
+                this.camX += (targetCamX - this.camX) * 0.1;
+                this.camX = Math.max(0, this.camX); // Wall tracking minimum limits
+
+                // Handle Player firing commands inputs
+                if (this.input.clicked) {
+                    let b = this.player.fire(mouseWorldX, mouseWorldY);
+                    if (b) {
+                        this.bullets.push(b);
+                        this.cameraShake = Math.max(this.cameraShake, 6);
+                    }
+                }
+
+                // Update Background layers animations tracking
+                this.bg.update(scaledDt, this.camX);
+
+                // Process Item Pickups lists updates loop loops
+                for (let i = this.pickups.length - 1; i >= 0; i--) {
+                    let p = this.pickups[i];
+                    p.update(scaledDt);
+                    
+                    // Simple AABB overlap detection checks against Player entity bounds
+                    if (this.player.x < p.x + p.w && this.player.x + this.player.w > p.x &&
+                        this.player.y < p.y + p.h && this.player.y + this.player.h > p.y) {
+                        
+                        audio.playPickup();
+                        if (p.type === 'health') {
+                            this.player.health = Math.min(this.player.maxHealth, this.player.health + 3);
+                            this.updateHealthUI();
+                        } else {
+                            this.player.ammo = this.player.maxAmmo;
+                            this.updateAmmoUI();
+                        }
+                        this.pickups.splice(i, 1);
+                    }
+                }
+
+                // Process Bullets lists loops updates
+                for (let i = this.bullets.length - 1; i >= 0; i--) {
+                    let b = this.bullets[i];
+                    b.update(scaledDt);
+                    if (!b.alive) {
+                        this.bullets.splice(i, 1);
+                        continue;
+                    }
+
+                    // Perform precise layer interaction checks depending on ownership profiles flags
+                    if (b.isPlayerOwned) {
+                        for (let j = this.enemies.length - 1; j >= 0; j--) {
+                            let e = this.enemies[j];
+                            if (b.x > e.x && b.x < e.x + e.w && b.y > e.y && b.y < e.y + e.h) {
+                                // Hit registered successfully against target outlaw enemy units
+                                e.health -= b.damage;
+                                e.hurtTimer = 0.15;
+                                b.alive = false;
+                                
+                                this.spawnImpactParticles(b.x, b.y, 4, 'blood', '#990000');
+                                audio.playHit();
+
+                                if (e.health <= 0) {
+                                    this.spawnImpactParticles(e.x + e.w/2, e.y + e.h/2, 8, 'blood', '#7a0202');
+                                    this.registerKill();
+                                    this.addScore(e.scoreValue);
+                                    
+                                    // Reward special cinematic items drops allocations on specific conditions or boss eliminations
+                                    if (e.type === 'boss') {
+                                        this.timeScale = 0.15; // Trigger ultimate tactical slow motion death window sequences
+                                        this.slowMoTimer = 2.5;
+                                        this.cameraShake = 25;
+                                        audio.playExplosion();
+                                        this.spawnImpactParticles(e.x + e.w/2, e.y + e.h/2, 25, 'explosion', '#ff4500');
+                                    }
+
+                                    // Random drops generators logic metrics parsing arrays weights
+                                    if (Math.random() < 0.35 || e.type === 'boss') {
+                                        let dropType = Math.random() > 0.5 ? 'health' : 'ammo';
+                                        this.pickups.push(new Pickup(e.x, e.y + e.h - 24, dropType));
+                                    }
+
+                                    this.enemies.splice(j, 1);
+                                }
+                                break;
+                            }
+                        }
+                    } else {
+                        // Check hit against player bounds maps
+                        if (b.x > this.player.x && b.x < this.player.x + this.player.w &&
+                            b.y > this.player.y && b.y < this.player.y + this.player.h) {
+                            
+                            this.player.health -= b.damage;
+                            this.player.hurtTimer = 0.2;
+                            this.flashIntensity = 0.5; // Blood flash display alpha mapping values
+                            b.alive = false;
+                            this.cameraShake = 12;
+                            
+                            this.spawnImpactParticles(b.x, b.y, 6, 'blood', '#aa0000');
+                            audio.playHit();
+                            this.updateHealthUI();
+
+                            if (this.player.health <= 0) {
+                                this.triggerGameOver();
+                            }
+                        }
+                    }
+
+                    if (!b.alive) {
+                        this.bullets.splice(i, 1);
+                    }
+                }
+
+                // Update Outlaw Enemies AI systems tracking loops loops
+                for (let i = this.enemies.length - 1; i >= 0; i--) {
+                    this.enemies[i].update(scaledDt, this.player, this.platforms, this.groundLevel);
+                }
+
+                // Check Wave complete progressions boundaries states
+                if (this.enemies.length === 0 && this.waveInProgress) {
+                    this.waveInProgress = false;
+                    this.wave++;
+                    setTimeout(() => {
+                        this.triggerWaveAnnouncement(`Wave ${this.wave}`, "The Desert Demands Blood");
+                        this.spawnWaveForce();
+                    }, 2000);
+                }
+
+                // Update active rendering elements particle queues lists
+                for (let i = this.particles.length - 1; i >= 0; i--) {
+                    this.particles[i].update(scaledDt);
+                    if (this.particles[i].life <= 0) {
+                        this.particles.splice(i, 1);
+                    }
+                }
+
+                // Ease camera shake limits slowly down down
+                if (this.cameraShake > 0) this.cameraShake -= dt * 12;
+                else this.cameraShake = 0;
+            }
+
+            draw() {
+                ctx.save();
+                
+                // Inject random translation calculations vectors to create dramatic viewport dynamic camera screen shake
+                if (this.cameraShake > 0) {
+                    let dx = (Math.random() - 0.5) * this.cameraShake;
+                    let dy = (Math.random() - 0.5) * this.cameraShake;
+                    ctx.translate(dx, dy);
+                }
+
+                // Clean draw standard view matrix arrays step layers
+                ctx.clearRect(0, 0, width, height);
+
+                // Render Background parallax layers
+                this.bg.render(ctx, this.camX);
+
+                // Render Level Environment Foundations Floor
+                ctx.fillStyle = '#0a0301';
+                ctx.fillRect(0, this.groundLevel, width, height - this.groundLevel);
+                ctx.fillStyle = '#1c0904';
+                ctx.fillRect(0, this.groundLevel, width, 4); // Ground lip lining border
+
+                // Render Platforms list arrays
+                this.platforms.forEach(plat => plat.draw(ctx, this.camX));
+
+                // Render Item Pickups list array
+                this.pickups.forEach(pickup => pickup.draw(ctx, this.camX));
+
+                // Render Active Actor Entities
+                this.enemies.forEach(enemy => enemy.draw(ctx, this.camX));
+                this.player.draw(ctx, this.camX);
+
+                // Render Active Projectile Bullets
+                this.bullets.forEach(bullet => bullet.draw(ctx, this.camX));
+
+                // Render Particle cloud cluster queues layers
+                this.particles.forEach(p => p.draw(ctx));
+
+                ctx.restore();
+
+                // Draw global fullscreen damage red mask flash overlays on hit alerts
+                if (this.flashIntensity > 0) {
+                    ctx.save();
+                    ctx.fillStyle = `rgba(138, 20, 6, ${this.flashIntensity})`;
+                    ctx.fillRect(0, 0, width, height);
+                    ctx.restore();
+                }
+            }
+        }
+
+        // --- CORE GAME ENGINE INITIALIZATION BOOTSTRAP PIPELINES ---
+        let game = null;
+        let lastTime = performance.now();
+
+        function gameLoop(currentTime) {
+            let dt = (currentTime - lastTime) / 1000;
+            // Cap engine frame processing time delta limits to preserve stability during tab jumps
+            if (dt > 0.1) dt = 0.1;
+            lastTime = currentTime;
+
+            if (game) {
+                game.update(dt);
+                game.draw();
+            }
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Boot system scripts mappings binding interface trigger hooks
+        window.onload = () => {
+            game = new GameEngine();
+            
+            document.getElementById('start-btn').addEventListener('click', () => game.start());
+            document.getElementById('resume-btn').addEventListener('click', () => game.togglePause());
+            document.getElementById('restart-btn').addEventListener('click', () => game.restart());
+            document.getElementById('abort-btn').addEventListener('click', () => {
+                window.location.reload();
+            });
+
+            // Kick off animation framing loops
+            requestAnimationFrame(gameLoop);
+        };
+    </script>
+</body>
+</html>
